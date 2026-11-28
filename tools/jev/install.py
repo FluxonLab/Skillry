@@ -108,8 +108,10 @@ Call the helper directly; a status probe before every request is unnecessary.
 The helper is local; semantic evaluation uses the TypeSafe cloud when enabled.
 Provider billing controls spending by default; there is no additional local cap.
 An unavailable provider or exhausted quota means continue normally without Jev.
-Never send private source, customer data, email, credentials, full diffs or transcripts.
-Use only a short public or synthetic task and explicitly selected public metadata/records.
+Never send credentials. Unless the owner enabled private data (`configure --private-data`, shown by
+`status`), never send private source, customer data, email, full diffs or transcripts, and use only a short
+public or synthetic task and explicitly selected public metadata/records. Label every request with its real
+`data_class`.
 
 From the current project directory, invoke `{shlex.quote(str(wrapper))} advise --client {client}`
 with one JSON object on stdin: `mode`, `task`, `data_class` (public/synthetic/private), `allowed_ids`.

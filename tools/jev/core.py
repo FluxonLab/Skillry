@@ -346,8 +346,11 @@ def decide(raw, config, catalog, inventory, home, state_root, transport=provider
             candidates = []
         fallback = outcome(mode, "unavailable", "disabled",
                            fallback_ids=[x["id"] for x in shortlist(request["task"], entries, 5)])
-        # Private profile metadata stays local even when the task itself is public.
-        cloud_candidates = [c for c in candidates if c.get("visibility", "public") == "public"]
+        # Private profile metadata stays local even when the task itself is public, unless the owner
+        # enabled private data for this installation (`configure --private-data`).
+        private_data = bool(config.get("private_data"))
+        cloud_candidates = [c for c in candidates
+                            if private_data or c.get("visibility", "public") == "public"]
         if mode in SELECT and not cloud_candidates:
             return {**fallback, "reason": "no_public_candidates"}
         candidates = cloud_candidates
@@ -365,10 +368,14 @@ def decide(raw, config, catalog, inventory, home, state_root, transport=provider
                               if storage_permission else
                               {"data_classes": ["public", "synthetic"], "modes": REQUEST_MODES}
                               if explicit_advice and config.get("public_advice") else {})
+        if private_data and (explicit_advice or storage_permission):
+            # The owner's installation-wide choice: every workspace may send any data class.
+            default_permission = {"data_classes": ["public", "synthetic", "private"],
+                                  "modes": sorted(set(REQUEST_MODES) | {"compute"})}
         permission = config.get("projects", {}).get(request["workspace"], default_permission)
         if request["data_class"] not in permission.get("data_classes", []) or mode not in permission.get("modes", []):
             return {**fallback, "reason": "data_not_authorized"}
-        if request["data_class"] == "private":
+        if request["data_class"] == "private" and not private_data:
             return {**fallback, "reason": "private_data_disabled"}
         local_budget = config.get("monthly_budget_eur")
         if local_budget is not None and dt.date.today().isoformat() > config.get("pricing_valid_until", ""):
