@@ -6,6 +6,20 @@ All notable changes to Skillry are documented here. The format is based on
 
 ## [Unreleased]
 
+## [3.4.2] - 2026-11-28
+
+### Added
+
+- `jev`: the owner can let every workspace send private data (`skillry-jev configure --private-data
+  --apply`); `status` and `configure` report the setting. Private requests stay refused by default, and
+  key-shaped text is refused before any call either way. The installed skill text says when private data
+  may go and asks for the real `data_class` on every request.
+
+### Fixed
+
+- Storage: an `lsof` stuck on a dead mount no longer freezes the worker.
+- Storage: an output rebuilt or changed after its workspace was closed is no longer removed.
+
 ## [3.4.1] - 2026-11-08
 
 ### Fixed (from an independent recheck of 3.4.0)
