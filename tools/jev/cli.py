@@ -146,10 +146,12 @@ def main(argv=None):
     switch.add_argument("--enable", action="store_true")
     switch.add_argument("--disable", action="store_true")
     parser.add_argument("--project", type=pathlib.Path)
-    parser.add_argument("--data-class", choices=("synthetic", "public"))
+    parser.add_argument("--data-class", choices=("synthetic", "public", "private"))
     parser.add_argument("--modes", nargs="+", choices=sorted(REQUEST_MODES))
     parser.add_argument("--hook-skills", nargs="*")
     parser.add_argument("--provider-billing", action="store_true", help="Remove local spending and pricing-expiry gates")
+    parser.add_argument("--private-data", action="store_true",
+                        help="Owner choice: every workspace may send private data (credentials are still refused)")
     parser.add_argument("--public-advice", action="store_true", help="Allow curated public/synthetic advise requests across workspaces; does not enable raw prompt hooks")
     args = parser.parse_args(argv)
     try:
@@ -175,6 +177,8 @@ def main(argv=None):
                 config.pop("eur_per_million_input_tokens", None)
             if args.public_advice:
                 config["public_advice"] = True
+            if args.private_data:
+                config["private_data"] = True
             if args.project:
                 if not args.data_class or not args.modes:
                     raise Invalid("project_requires_data_class_and_modes")
@@ -193,6 +197,7 @@ def main(argv=None):
             print(json.dumps({"status": "applied" if args.apply else "preview", "enabled": config["enabled"],
                               "project_count": len(config["projects"]), "monthly_budget_eur": config["monthly_budget_eur"],
                               "public_advice": config.get("public_advice", False),
+                              "private_data": config.get("private_data", False),
                               "billing_control": "provider" if config["monthly_budget_eur"] is None else "local_allocation"}))
             return
         if args.command == "status":
@@ -203,6 +208,7 @@ def main(argv=None):
                               "excluded_records": len(inventory["excluded"]),
                               "monthly_budget_eur": config["monthly_budget_eur"],
                               "public_advice": config.get("public_advice", False),
+                              "private_data": config.get("private_data", False),
                               "billing_control": "provider" if config["monthly_budget_eur"] is None else "local_allocation",
                               "secret_provider": config["secret"]["kind"],
                               "service": config["secret"].get("service") if config["secret"]["kind"] == "keychain" else None,

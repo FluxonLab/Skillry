@@ -124,5 +124,32 @@ class ComputeTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'unavailable')
 
 
+    def test_owner_enabled_private_data_reaches_transport_and_credentials_never_do(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory).resolve()
+            config = {'enabled': True, 'public_advice': True, 'private_data': True, 'projects': {},
+                      'monthly_budget_eur': None, 'deadline_seconds': 3}
+            calls = []
+            def transport(state, questions, cfg, deadline):
+                calls.append(1)
+                return {'response': {'answers': {}}}
+            raw = copy.deepcopy(fixtures()[0])
+            raw['data_class'] = 'private'
+            result = decide(explicit_request(raw | {'mode': 'compute'}, 'codex', config),
+                config, {'version': 'test'}, {'version': 'test'}, root, root / 'state',
+                transport, explicit_advice=True)
+            self.assertNotIn(result['reason'], ('private_data_disabled', 'data_not_authorized'))
+            self.assertEqual(len(calls), 1)
+            secret = copy.deepcopy(fixtures()[0])
+            secret['data_class'] = 'private'
+            secret['records'][0]['text'] = 'api_key=DO_NOT_TRANSMIT'
+            def forbidden(*args):
+                self.fail('credential sent')
+            result = decide(explicit_request(secret | {'mode': 'compute'}, 'codex', config),
+                config, {'version': 'test'}, {'version': 'test'}, root, root / 'state',
+                forbidden, explicit_advice=True)
+            self.assertEqual(result['reason'], 'sensitive_data')
+
+
 if __name__ == '__main__':
     unittest.main()
